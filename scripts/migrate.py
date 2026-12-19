@@ -25,7 +25,13 @@ import argparse, hashlib, html, json, os, re, shutil, subprocess, sys, time, zip
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
+
+SAFE_CAVEATS = [
+    "Only what the export contains is on disk: anything written on claude.ai after the export was requested is not. Keep those chats, or export again.",
+    "Images and other attached files are not in the claude.ai export (the report lists them as warnings). Save any you still need before deleting.",
+    "Delete only what the checklist lists. Deleting is your decision: this tool never deletes anything.",
+]
 MIG_DIR = ".claude/claude.ai migration"
 CONFIG = Path.home() / ".claude" / "claude-migration.json"
 UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
@@ -647,17 +653,26 @@ def cmd_verify(a):
     print("VERIFIED, no failures." if not fails else f"{len(fails)} failures:")
     for f in fails:
         print(" -", f)
+    if not fails:
+        print("This project is safe to delete on claude.ai (see the caveats in the report).")
     sys.exit(0 if not fails else 1)
 
 
 def cmd_report(a):
     e = html.escape
     summary, delete, sections = [], [], []
+    safe, not_ready = [], []
     for d in a.dests:
         m, fails = verify(d)
         if m is None:
+            not_ready.append((str(d), "no migration manifest"))
             continue
         ok = not fails
+        pname = m["project"]["name"] or Path(m["dest"]).name
+        if ok:
+            safe.append((pname, len(m["source"]["conversations"]), m["dest"]))
+        else:
+            not_ready.append((pname, f"{len(fails)} failures"))
         n_files = len(m["files"]) + len(m.get("fetched_separately", []))
         summary.append(f"<tr><td>{e(m['project']['name'] or '')}</td><td>{e(m.get('group', ''))}</td>"
                        f"<td>{len(m['source']['conversations'])}</td><td>{m['source']['messages']}</td>"
@@ -690,6 +705,7 @@ section{{page-break-before:always}}a{{color:#0b57d0;word-break:break-all}}ul{{ma
 <table><tr><th>Project</th><th>Group</th><th>Conversations</th><th>Messages</th><th>Files</th><th>Verification</th></tr>{''.join(summary)}</table>
 <h2>Safe to delete on claude.ai</h2>
 <p>Only projects verified with no failures are listed. Delete the conversations, then the project. The copies are on disk.</p>
+<p><b>Before deleting:</b></p><ul>{''.join(f"<li>{e(c)}</li>" for c in SAFE_CAVEATS)}</ul>
 {''.join(delete) or '<p>Nothing is ready to delete yet.</p>'}{extra}
 {''.join(sections)}</body></html>"""
     out = Path(a.out).expanduser()
@@ -698,6 +714,24 @@ section{{page-break-before:always}}a{{color:#0b57d0;word-break:break-all}}ul{{ma
     h.write_text(doc, encoding="utf-8")
     ok = to_pdf(h, out)
     print(f"Report: {out if ok else h}" + ("" if ok else " (no Chrome/Edge found: HTML only)"))
+    print()
+    if safe and not not_ready:
+        print(f"ALL DONE. Everything migrated is verified: you can now safely delete on claude.ai "
+              f"the {len(safe)} project(s) listed in the report's checklist.")
+    elif safe:
+        print(f"SAFE TO DELETE on claude.ai: {len(safe)} project(s). NOT READY (do not delete yet): {len(not_ready)}.")
+    else:
+        print("NOTHING IS SAFE TO DELETE YET: no project passed verification.")
+    for n, k, dst in safe:
+        print(f" - safe: {n} ({k} conversations) -> {dst}")
+    for n, why in not_ready:
+        print(f" - not ready: {n} ({why})")
+    if a.also_safe:
+        print(f" - also safe: {len(a.also_safe)} conversation(s) migrated earlier")
+    if safe or a.also_safe:
+        print("Before deleting:")
+        for c in SAFE_CAVEATS:
+            print(" -", c)
 
 
 # ------------------------------------------------------------------ Claude Code -> claude.ai
@@ -893,6 +927,14 @@ def cmd_verify_pack(a):
     print("VERIFIED, no failures." if not fails else f"{len(fails)} failures:")
     for f in fails:
         print(" -", f)
+    if not fails:
+        sk = m.get("skipped") or []
+        print("\nThe pack is complete. Once you have uploaded it and checked the new project on claude.ai,")
+        print(f"the Claude Code side ({m.get('source_dir')}) is safe to delete if you no longer want it there.")
+        if sk:
+            print(f"Careful: {len(sk)} item(s) were left out of the pack (code, large or secret-looking files);")
+            print("they exist only in that folder. Keep it, or copy them elsewhere, before deleting.")
+        print("Deleting is your decision: this tool never deletes anything.")
     sys.exit(0 if not fails else 1)
 
 
