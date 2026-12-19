@@ -60,6 +60,9 @@ python3 -I tests/test_migrate.py
 
 The tests use made-up data only.
 
+## After migrating: shared memory
+Once your projects live in separate folders, Claude Code's per-folder memory means repeating your preferences in each one. [`shared-memory/`](shared-memory/) has two small files that give every folder one shared memory, kept up to date by Claude, with no plugin and no extra cost.
+
 ## Similar tools
 - [ClaudeProjectExport](https://github.com/pdlourenco/ClaudeProjectExport) extracts projects from the export. It is a good choice if you only need the files.
 
