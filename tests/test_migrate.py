@@ -85,16 +85,25 @@ class ClaudeAiToCode(unittest.TestCase):
         run("find-generated", "--dest", str(self.dest), "--root", str(self.root))
         r = run("verify", "--dest", str(self.dest))
         self.assertIn("VERIFIED", r.stdout)
+        self.assertIn("safe to delete on claude.ai", r.stdout)
         # tampering is caught
         conv = next((self.dest / ".claude").glob("claude.ai conversation - Garden pump.md"))
         conv.write_text(conv.read_text().replace("### Claude", "### X"))
-        self.assertNotEqual(run("verify", "--dest", str(self.dest), ok=False).returncode, 0)
+        bad = run("verify", "--dest", str(self.dest), ok=False)
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertNotIn("safe to delete", bad.stdout)
+        r = run("report", "--dests", str(self.dest), "--out", str(self.t / "bad.pdf"))
+        self.assertIn("NOTHING IS SAFE TO DELETE YET", r.stdout)
         # status after migration
         conv.write_text(conv.read_text().replace("### X", "### Claude"))
         out = json.loads(run("list", "--export", str(self.exp), "--root", str(self.root), "--json").stdout)
         self.assertEqual(out["rows"][0]["status"], "Migrated")
         r = run("report", "--dests", str(self.dest), "--out", str(self.t / "r.pdf"))
         self.assertIn("Safe to delete", (self.t / "r.html").read_text())
+        self.assertIn("Before deleting", (self.t / "r.html").read_text())
+        self.assertIn("ALL DONE", r.stdout)
+        self.assertIn("safely delete on claude.ai", r.stdout)
+        self.assertIn("not in the claude.ai export", r.stdout)
 
     def test_groups_without_links(self):
         exp2 = self.t / "export2"
@@ -150,7 +159,9 @@ class CodeToClaudeAi(unittest.TestCase):
         self.assertIn("How fast?", conv)
         self.assertNotIn("system-reminder", conv)
         self.assertNotIn("sub", conv.split("## Conversation")[1])
-        run("verify-pack", "--pack", str(out))
+        r = run("verify-pack", "--pack", str(out))
+        self.assertIn("safe to delete", r.stdout)
+        self.assertIn("left out of the pack", r.stdout)
         self.assertNotEqual(run("pack", "--project-dir", str(proj), "--out", str(out), env=env, ok=False).returncode, 0)
 
 
