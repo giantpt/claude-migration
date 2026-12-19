@@ -128,6 +128,16 @@ PDF (via Chrome/Edge headless; HTML if neither is installed). It has a summary, 
 
 Tell the user, in short: what was migrated and where; what needs their attention (warnings, things "to confirm"); and that they can now delete, on claude.ai, exactly what the checklist lists. Never delete for them, even if asked "just do it": explain that deleting stays with them.
 
+## A6. Final notice: safe to delete at the source (mandatory)
+
+The migration is not finished until the user has been told, explicitly, whether they can delete the originals. Do it as the **last message** of the migration, after A3–A5 (and A4 when it applies), based on the `report` output, never from memory:
+
+- **Everything verified** (`report` prints `ALL DONE`): say plainly *"You can now safely delete these projects/conversations on claude.ai"*, name them (or point to the report's checklist with its path), and add the three caveats the report prints: anything written on claude.ai after the export is not on disk; attached images/files are not in the export (list the ones the warnings name); delete only what the checklist lists, and deleting is theirs.
+- **Some verified, some not:** list what is safe and what is **not ready**, with the reason, and say not to delete the latter yet. Offer to fix and re-run.
+- **Nothing verified:** say clearly that nothing is safe to delete yet.
+
+If the session has a push-notification tool (for example `PushNotification`), also send one short line when the migration ends, e.g. *"claude.ai migration done: 12 projects verified, safe to delete on claude.ai (see the report)."*, because a long migration often finishes while the user is away. If the user later asks "can I delete now?", re-run `verify`/`report` first and answer from that, not from earlier results.
+
 ---
 
 # B. Claude Code → claude.ai
@@ -156,6 +166,8 @@ claude.ai cannot import, so the result is a **pack** the user uploads. Nothing l
 4. **Upload:** the user follows `UPLOAD-GUIDE.md`: create the project, paste the instructions, upload the knowledge files and the conversation transcripts. If you have a browser tool and the user asks you to do it, you may help in their signed-in browser, step by step, but **creating the project and uploading are the user's confirmations**: confirm each before you click. Conversations cannot become real claude.ai chats; they go in as knowledge files. If a claude.ai project with the same name already exists, do not add to it or change it: create a new project (the user may name it e.g. "<name> (from Claude Code)").
 
 5. Tell the user the local folder stays as it is. If they want to stop using Claude Code for this project, that's their decision, after they check the claude.ai project works.
+
+6. **Final notice (mandatory).** End with an explicit answer, based on `verify-pack` and on the user's confirmation that the project works on claude.ai: *"The Claude Code side is now safe to delete if you no longer want it"*, or what is still missing. Always name what the pack left out (code, large or secret-looking files, sessions not chosen): those exist only in the local folder, so it must be kept or copied first. Deleting stays with the user. Send a push notification too, as in A6, when the tool is available.
 
 ---
 

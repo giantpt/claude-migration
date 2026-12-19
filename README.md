@@ -12,7 +12,7 @@ A Claude Code skill that moves projects between **claude.ai** and **Claude Code*
 - Writes a `CLAUDE.md` per project, so Claude Code knows the project from the first message.
 - Verifies everything: files, checksums, message counts and external references.
 - Mirrors the claude.ai organisation in the Claude desktop app: one session per conversation with the same title, in a sidebar section named after its project or group.
-- Produces a PDF report with a checklist of what is **safe to delete on claude.ai**. It never deletes anything itself.
+- Produces a PDF report with a checklist of what is **safe to delete on claude.ai**, and ends by telling you plainly whether you can now delete the originals (and what to keep first). It never deletes anything itself.
 
 **Claude Code → claude.ai**
 - Builds a verified upload pack: project instructions (from `CLAUDE.md`), knowledge files and session transcripts, with an upload guide and a checklist. claude.ai has no import API, so you do the uploads; the skill tells you exactly what to do.
